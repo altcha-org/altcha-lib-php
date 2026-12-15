@@ -81,6 +81,8 @@ $result = $altcha->verifySolution(new VerifySolutionOptions(
 ));
 ```
 
+Verification is stateless: a solved payload stays valid until `expiresAt` and can be submitted again. Always set `expiresAt` (the default is no expiry). To accept each challenge only once, store its `signature` (unique per challenge) until it expires and reject repeats. Don't key on the raw payload string: the same solution can be encoded in many ways (JSON formatting, `counter` ± 2³²).
+
 ## API
 
 ### `Altcha`
@@ -143,7 +145,7 @@ Verifies a solution against its challenge.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `algorithm` | `DeriveKeyInterface` | required | Key derivation algorithm |
+| `algorithm` | `DeriveKeyInterface` | required | Key derivation algorithm; must match the challenge's signed `algorithm`, otherwise verification fails with `invalidSolution` |
 | `payload` | `Payload\|string\|array` | required | Challenge + solution pair — a `Payload` object, a raw base64-encoded payload string (as posted by the widget), or a decoded associative array. Throws `InvalidArgumentException` if a string/array can't be parsed into a valid payload. |
 
 #### `VerifySolutionResult`
@@ -212,13 +214,13 @@ Verifies a server signature payload.
 | Property | Type | Description |
 |---|---|---|
 | `verified` | `bool` | Whether the signature is valid, not expired, and solution verified |
-| `expired` | `bool` | Whether the verification data has expired |
+| `expired` | `bool` | Whether the verification data has expired (or has no numeric `expire`) |
 | `invalidSignature` | `bool` | Whether the HMAC signature is invalid |
 | `invalidSolution` | `bool` | Whether the solution was not verified |
 | `time` | `float` | Verification time in seconds |
 | `verificationData` | `?ServerSignatureVerificationData` | Parsed verification data |
 
-Verification data is parsed generically from URL-encoded params with auto-detected types (`bool`, `int`, `float`, `string`, `array` for `fields`/`reasons`). Access values via property or array syntax:
+Verification data is parsed generically from URL-encoded params with auto-detected types (`bool`, `int`, `float`, `string`, `array` for `fields`/`reasons`). Access values via property or array syntax. Verification is stateless; to accept a payload only once, store its `signature` until `expire` and reject repeats.
 
 ```php
 use AltchaOrg\Altcha\ServerSignature;
@@ -314,7 +316,7 @@ if ($result->verified) {
 
 #### Errors and retries
 
-`4xx` responses (bad payload, missing or wrong credentials, rate limit) are definitive and returned immediately with `verified: false`. Network errors, `5xx` responses and unparseable bodies are retried up to `retries` times (with backoff). On an error response, `reason` is the `code` of Sentinel's error body (`{"code", "error", "statusCode"}`), e.g. `API_KEY_REQUIRED`; if the body has no `code` (as with Sentinel v1), its `error`; otherwise `HTTP_<status>`.
+`4xx` responses (bad payload, missing or wrong credentials, rate limit) are definitive and returned immediately with `verified: false`. Redirects are not followed by the built-in client (they would forward the `Authorization` header to another host): a `3xx` is returned the same way, with `reason` `HTTP_<status>`. Network errors, `5xx` responses and unparseable bodies are retried up to `retries` times (with backoff). On an error response, `reason` is the `code` of Sentinel's error body (`{"code", "error", "statusCode"}`), e.g. `API_KEY_REQUIRED`; if the body has no `code` (as with Sentinel v1), its `error`; otherwise `HTTP_<status>`.
 
 #### `VerifyServerResult`
 

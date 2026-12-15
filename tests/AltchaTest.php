@@ -651,6 +651,76 @@ class AltchaTest extends TestCase
         self::assertFalse($result->invalidSolution);
     }
 
+    public function testServerSignatureWithoutExpireIsExpired(): void
+    {
+        $hmacKey = 'server-secret';
+        $verificationData = 'verified=true';
+        $hash = hash('sha256', $verificationData, true);
+        $signature = bin2hex(hash_hmac('sha256', $hash, $hmacKey, true));
+
+        $result = ServerSignature::verifyServerSignature([
+            'algorithm' => HmacAlgorithm::SHA256->value,
+            'verificationData' => $verificationData,
+            'signature' => $signature,
+            'verified' => true,
+        ], $hmacKey);
+
+        self::assertFalse($result->verified);
+        self::assertTrue($result->expired);
+        self::assertFalse($result->invalidSignature);
+    }
+
+    public function testCreateChallengeKeepsKeyPrefixZero(): void
+    {
+        $sha = new Sha();
+        $challenge = $this->altcha->createChallenge(new CreateChallengeOptions(
+            algorithm: $sha,
+            cost: 1,
+            keyPrefix: '0',
+        ));
+
+        self::assertSame('0', $challenge->parameters->keyPrefix);
+
+        $solution = $this->altcha->solveChallenge(new SolveChallengeOptions(
+            challenge: $challenge,
+            algorithm: $sha,
+            timeout: 5.0,
+        ));
+        self::assertNotNull($solution);
+
+        $result = $this->altcha->verifySolution(new VerifySolutionOptions(
+            payload: new Payload($challenge, $solution),
+            algorithm: $sha,
+        ));
+        self::assertTrue($result->verified);
+    }
+
+    public function testVerifySolutionRejectsChallengeForOtherAlgorithm(): void
+    {
+        // A cheap SHA-256 challenge, solved for the verifier's PBKDF2, must not pass as a PBKDF2 challenge.
+        $challenge = $this->altcha->createChallenge(new CreateChallengeOptions(
+            algorithm: new Sha(),
+            cost: 1,
+            keyPrefix: '0',
+        ));
+        $pbkdf2 = new Pbkdf2();
+        $solution = $this->altcha->solveChallenge(new SolveChallengeOptions(
+            challenge: $challenge,
+            algorithm: $pbkdf2,
+            timeout: 5.0,
+        ));
+        self::assertNotNull($solution);
+
+        $result = $this->altcha->verifySolution(new VerifySolutionOptions(
+            payload: new Payload($challenge, $solution),
+            algorithm: $pbkdf2,
+        ));
+
+        self::assertFalse($result->verified);
+        self::assertTrue($result->invalidSolution);
+        self::assertNull($result->invalidSignature);
+    }
+
     public function testVerifyFieldsHash(): void
     {
         $formData = [

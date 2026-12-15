@@ -51,15 +51,16 @@ class Sentinel
 
     /**
      * Interprets an HTTP response. Returns a terminal (non-retryable) VerifyServerResult for
-     * 2xx and 4xx statuses, or throws to trigger the retry path for other statuses and
+     * 2xx, 3xx and 4xx statuses, or throws to trigger the retry path for other statuses and
      * unparseable bodies.
      */
     private static function handleResponse(HttpResponse $response): VerifyServerResult
     {
         if ($response->statusCode < 200 || $response->statusCode >= 300) {
             $reason = self::errorReason($response);
-            // A 4xx (bad payload, bad credentials, wrong account) fails the same way again.
-            if ($response->statusCode >= 400 && $response->statusCode < 500) {
+            // A 4xx (bad payload, bad credentials, wrong account) or a redirect (not followed)
+            // fails the same way again.
+            if ($response->statusCode >= 300 && $response->statusCode < 500) {
                 return new VerifyServerResult(verified: false, reason: $reason);
             }
 

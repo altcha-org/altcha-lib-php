@@ -41,7 +41,7 @@ class Altcha
             if (null !== $this->hmacKeySignatureSecret) {
                 $keySignature = $this->hmacHex($result, $this->hmacKeySignatureSecret);
             }
-        } elseif (empty($keyPrefix)) {
+        } elseif ('' === $keyPrefix) {
             // Generate a random prefix of the desired hex length
             $keyPrefix = bin2hex(random_bytes(max(1, (int) $keyPrefixLength)));
         }
@@ -132,6 +132,16 @@ class Altcha
             return new VerifySolutionResult(
                 verified: false,
                 invalidSignature: true,
+                time: microtime(true) - $startTime,
+            );
+        }
+
+        // The signed algorithm must be the verifier's: otherwise a challenge issued for a cheaper
+        // algorithm (and the cost meant for it) would pass where a more expensive one is expected.
+        if ($params->algorithm !== $options->algorithm->getAlgorithmName()) {
+            return new VerifySolutionResult(
+                verified: false,
+                invalidSolution: true,
                 time: microtime(true) - $startTime,
             );
         }

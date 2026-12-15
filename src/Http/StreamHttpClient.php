@@ -22,6 +22,8 @@ class StreamHttpClient implements HttpClientInterface
                 'content' => $body,
                 'timeout' => $timeout,
                 'ignore_errors' => true,
+                // A redirect would resend the Authorization header to another host and trust its answer.
+                'follow_location' => 0,
             ],
         ]);
 

@@ -143,8 +143,8 @@ class Altcha
 
         $expectedChallenge = $this->createChallenge($challengeOptions);
 
-        return $expectedChallenge->challenge === $payload->challenge
-            && $expectedChallenge->signature === $payload->signature;
+        return hash_equals($expectedChallenge->challenge, $payload->challenge)
+            && hash_equals($expectedChallenge->signature, $payload->signature);
     }
 
     /**
@@ -207,9 +207,9 @@ class Altcha
             detectedLanguage: isset($params['detectedLanguage']) && \is_string($params['detectedLanguage']) ? $params['detectedLanguage'] : '',
             email: isset($params['email']) && \is_string($params['email']) ? $params['email'] : '',
             expire: isset($params['expire']) && is_numeric($params['expire']) ? (int) $params['expire'] : 0,
-            fields: isset($params['fields']) && \is_array($params['fields']) ? $params['fields'] : [],
+            fields: self::listParam($params['fields'] ?? null),
             fieldsHash: isset($params['fieldsHash']) && \is_string($params['fieldsHash']) ? $params['fieldsHash'] : '',
-            reasons: isset($params['reasons']) && \is_array($params['reasons']) ? $params['reasons'] : [],
+            reasons: self::listParam($params['reasons'] ?? null),
             score: isset($params['score']) && is_numeric($params['score']) ? (float) $params['score'] : 0.0,
             time: isset($params['time']) && is_numeric($params['time']) ? (int) $params['time'] : 0,
             verified: isset($params['verified']) && \in_array($params['verified'], ['true', '1'], true),
@@ -221,6 +221,22 @@ class Altcha
             && hash_equals($expectedSignature, $payload->signature);
 
         return new ServerSignatureVerification($isVerified, $verificationData);
+    }
+
+    /**
+     * A list parameter: comma-separated (`fields=a,b`, as servers sign it) or a PHP array (`fields[]=a`).
+     *
+     * @param null|array<array-key, mixed>|string $value
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function listParam(array|string|null $value): array
+    {
+        if (\is_array($value)) {
+            return $value;
+        }
+
+        return null !== $value && '' !== $value ? explode(',', $value) : [];
     }
 
     /**

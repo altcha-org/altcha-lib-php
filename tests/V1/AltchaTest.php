@@ -144,6 +144,28 @@ class AltchaTest extends TestCase
         self::assertTrue($result->verified);
     }
 
+    public function testVerifyServerSignatureParsesCommaSeparatedLists(): void
+    {
+        $algorithm = Algorithm::SHA256;
+        $expires = (new \DateTimeImmutable())->add(new \DateInterval('PT10S'));
+        $verificationData = 'verified=true&expire=' . $expires->getTimestamp() . '&fields=email,name&reasons=';
+
+        $hash = self::$hasher->hash($algorithm, $verificationData);
+        $signature = self::$hasher->hashHmacHex($algorithm, $hash, 'test-key');
+
+        $result = self::$altcha->verifyServerSignature([
+            'algorithm' => $algorithm->value,
+            'verificationData' => $verificationData,
+            'signature' => $signature,
+            'verified' => true,
+        ]);
+
+        self::assertTrue($result->verified);
+        self::assertNotNull($result->data);
+        self::assertSame(['email', 'name'], $result->data->fields);
+        self::assertSame([], $result->data->reasons);
+    }
+
     /**
      * @return iterable<string, array{string}>
      */
