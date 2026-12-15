@@ -3,7 +3,7 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html), except that breaking changes made to match `altcha-lib` (JS) ship in minor releases.
 
-## [Unreleased]
+## [2.5.0] - 2026-12-15
 
 ### Security
 
@@ -153,6 +153,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Earlier 0.1.x releases (from 2024-07-26): see the git history.
 
+[2.5.0]: https://github.com/altcha-org/altcha-lib-php/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/altcha-org/altcha-lib-php/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/altcha-org/altcha-lib-php/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/altcha-org/altcha-lib-php/compare/v2.1.0...v2.2.0
