@@ -3,6 +3,14 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html), except that breaking changes made to match `altcha-lib` (JS) ship in minor releases.
 
+## [Unreleased]
+
+### Security
+
+- `V1\Altcha::verifyServerSignature()` accepted a validly signed payload whose `verificationData` said `verified=false` once the client set the unsigned outer `"verified"` field to `true`, because any non-empty string counted as verified. The signed `verified` now has to be `true` or `1`. Reported by F1Security Team HLML (@HLMLSAMDO).
+- `ServerSignature::verifyServerSignature()` requires the signed `verified` to be exactly `true`. Other values (`1`, `no`, arrays) used to count as verified.
+- `V1\Altcha::verifyServerSignature()` compares signatures in constant time (`hash_equals`).
+
 ## [2.4.0] - 2026-11-17
 
 ### Added

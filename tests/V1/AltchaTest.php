@@ -10,6 +10,7 @@ use AltchaOrg\Altcha\V1\Hasher\Algorithm;
 use AltchaOrg\Altcha\V1\Hasher\Hasher;
 use AltchaOrg\Altcha\V1\Obfuscator;
 use AltchaOrg\Altcha\V1\Solution;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class AltchaTest extends TestCase
@@ -141,6 +142,41 @@ class AltchaTest extends TestCase
         ]);
 
         self::assertTrue($result->verified);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideRejectedVerifiedValues(): iterable
+    {
+        yield 'false' => ['verified=false'];
+        yield 'zero' => ['verified=0'];
+        yield 'non-boolean string' => ['verified=no'];
+        yield 'array' => ['verified[]=true'];
+        yield 'missing' => ['score=0.5'];
+    }
+
+    #[DataProvider('provideRejectedVerifiedValues')]
+    public function testVerifyServerSignatureRejectsSignedNotVerified(string $verifiedParam): void
+    {
+        $algorithm = Algorithm::SHA256;
+        $expires = (new \DateTimeImmutable())->add(new \DateInterval('PT10S'));
+        $verificationData = $verifiedParam . '&expire=' . $expires->getTimestamp();
+
+        $hash = self::$hasher->hash($algorithm, $verificationData);
+        $signature = self::$hasher->hashHmacHex($algorithm, $hash, 'test-key');
+
+        // Outer "verified" is unsigned and client-controlled; it must not override the signed value.
+        $result = self::$altcha->verifyServerSignature(base64_encode(json_encode([
+            'algorithm' => $algorithm->value,
+            'verificationData' => $verificationData,
+            'signature' => $signature,
+            'verified' => true,
+        ]) ?: ''));
+
+        self::assertFalse($result->verified);
+        self::assertNotNull($result->data);
+        self::assertFalse($result->data->verified);
     }
 
     public function testVerifyCustomOptions(): void

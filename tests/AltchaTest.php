@@ -15,6 +15,7 @@ use AltchaOrg\Altcha\ServerSignature;
 use AltchaOrg\Altcha\Solution;
 use AltchaOrg\Altcha\SolveChallengeOptions;
 use AltchaOrg\Altcha\VerifySolutionOptions;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class AltchaTest extends TestCase
@@ -575,6 +576,42 @@ class AltchaTest extends TestCase
         self::assertEquals(['field1', 'field2'], $result->verificationData->fields);
         self::assertEquals('GOOD', $result->verificationData->classification);
         self::assertEquals('GOOD', $result->verificationData['classification']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideRejectedVerifiedValues(): iterable
+    {
+        yield 'false' => ['verified=false'];
+        yield 'zero' => ['verified=0'];
+        yield 'one' => ['verified=1'];
+        yield 'non-boolean string' => ['verified=no'];
+        yield 'array' => ['verified[]=true'];
+        yield 'missing' => ['score=0.5'];
+    }
+
+    #[DataProvider('provideRejectedVerifiedValues')]
+    public function testServerSignatureRejectsSignedNotVerified(string $verifiedParam): void
+    {
+        $hmacKey = 'server-secret';
+        $algorithm = HmacAlgorithm::SHA256;
+        $verificationData = $verifiedParam . '&expire=' . (time() + 60);
+
+        $hash = hash($algorithm->hashAlgo(), $verificationData, true);
+        $signature = bin2hex(hash_hmac($algorithm->hashAlgo(), $hash, $hmacKey, true));
+
+        // Outer "verified" is unsigned and client-controlled; it must not override the signed value.
+        $result = ServerSignature::verifyServerSignature(base64_encode(json_encode([
+            'algorithm' => $algorithm->value,
+            'verificationData' => $verificationData,
+            'signature' => $signature,
+            'verified' => true,
+        ]) ?: ''), $hmacKey);
+
+        self::assertFalse($result->verified);
+        self::assertTrue($result->invalidSolution);
+        self::assertFalse($result->invalidSignature);
     }
 
     public function testServerSignatureInvalid(): void

@@ -31,7 +31,7 @@ class ServerSignature
         $verificationData = self::parseVerificationData($payload['verificationData']);
 
         $invalidSignature = !hash_equals($expectedSignature, $payload['signature']);
-        $invalidSolution = !$payload['verified'] || !($verificationData['verified'] ?? false);
+        $invalidSolution = !$payload['verified'] || true !== $verificationData['verified'];
 
         $expire = $verificationData['expire'] ?? null;
         $expired = \is_int($expire) && $expire < time();

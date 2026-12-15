@@ -212,13 +212,13 @@ class Altcha
             reasons: isset($params['reasons']) && \is_array($params['reasons']) ? $params['reasons'] : [],
             score: isset($params['score']) && is_numeric($params['score']) ? (float) $params['score'] : 0.0,
             time: isset($params['time']) && is_numeric($params['time']) ? (int) $params['time'] : 0,
-            verified: isset($params['verified']) && $params['verified'],
+            verified: isset($params['verified']) && \in_array($params['verified'], ['true', '1'], true),
         );
 
         $now = time();
         $isVerified = $payload->verified && $verificationData->verified
             && $verificationData->expire > $now
-            && $payload->signature === $expectedSignature;
+            && hash_equals($expectedSignature, $payload->signature);
 
         return new ServerSignatureVerification($isVerified, $verificationData);
     }
